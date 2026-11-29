@@ -44,6 +44,17 @@ Tests use Node's built-in runner plus jsdom. `tests/page.test.js` checks the pag
 
 Real: the reference videos and their beat dissects; the timeline editor really cuts and plays them and your uploads. Faked: the account sync, the 9 past posts and all metrics, Remi's chat replies, the Seedance call in the AI editor (the request is built, the call is stubbed).
 
+## Refresh trend numbers
+
+The formats in Trends and Studio (`const TPL` in `index.html`) carry a heat score and a trending flag that are a snapshot of Hayley's viral radar Base (it runs daily). To refresh them:
+
+```bash
+cd remi
+python3 scripts/sync_radar.py
+```
+
+The script reads the radar's "Viral Formats" table through `lark-cli` (log in once with `lark-cli auth login`; no token lives in the repo), matches each format by name, and rewrites only `heat` and `trending` in place. The benchmark views (`bench` / `benchN`) are the small-account benchmark Remi shows a side-poster and are left alone; the radar's "Top Views" is the biggest source video, a different number. It prints an old → new table and exits non-zero without writing if any format cannot be matched. `--dry-run` shows the table without touching the file; `--from export.ndjson` uses a saved export instead of the network. Run `npm test` afterwards.
+
 ## Working in this repo
 
 - Never push to `main`. Branch from `main`, open a pull request, get one teammate approval and a green `test` check, then merge.
