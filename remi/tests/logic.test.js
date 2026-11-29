@@ -98,3 +98,35 @@ test('the agent gets a long cut under 15 seconds without touching the hook or th
   assert.ok(Math.abs((w.g('P').clips[0].out - w.g('P').clips[0].in) - first) < 0.01);
   assert.ok(Math.abs((w.g('P').clips.at(-1).out - w.g('P').clips.at(-1).in) - last) < 0.01);
 });
+
+// ---- AI editor: request builder and backend detection ----
+test('the AI editor maps the model label to a Symphony image model id', () => {
+  const w = load();
+  assert.equal(w.aiModelId('Nano Banana'), 'gemini');
+  assert.equal(w.aiModelId('Seedream 4.5'), 'genai_seedream4.5');
+  assert.equal(w.aiModelId(undefined), 'gemini');
+});
+
+test('the AI editor builds a two-image request whose prompt carries the note and protects the rest of the frame', () => {
+  const w = load();
+  const base = w.document.createElement('canvas'), draw = w.document.createElement('canvas');
+  base.width = draw.width = 540; base.height = draw.height = 960;
+  const r = w.aiBuildRequest({ base, draw, note: 'the mug is bright red.', model: 'Nano Banana' });
+  assert.equal(r.images.length, 2);
+  assert.equal(r.model, 'gemini');
+  assert.match(r.prompt, /inside the marked area, the mug is bright red\./);
+  assert.match(r.prompt, /Do not draw the ellipse/);
+  assert.match(r.prompt, /Keep everything outside the marked area identical/);
+});
+
+test('the AI editor falls back to the preview when the local proxy is unreachable', async () => {
+  const w = load();
+  w.fetch = () => Promise.reject(new Error('ECONNREFUSED'));
+  assert.equal(await w.aiDetect(), 'stub');
+});
+
+test('the AI editor uses Symphony when the local proxy answers healthy', async () => {
+  const w = load();
+  w.fetch = () => Promise.resolve({ json: async () => ({ ok: true }) });
+  assert.equal(await w.aiDetect(), 'symphony');
+});
